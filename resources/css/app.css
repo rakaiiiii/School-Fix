@@ -1,0 +1,31 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'IBM Plex Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --color-canvas: #f5f6f2;
+    --color-surface: #fcfcf9;
+    --color-panel: #e9ede5;
+    --color-ink: #202d32;
+    --color-muted: #65716f;
+    --color-border: #dfe3de;
+    --color-accent: #a4462d;
+    --color-accent-soft: #f2e6dd;
+}
+
+@layer base {
+    body {
+        background-color: #f5f6f2;
+        color: #202d32;
+        font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .font-display {
+        font-family: 'IBM Plex Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    }
+}
