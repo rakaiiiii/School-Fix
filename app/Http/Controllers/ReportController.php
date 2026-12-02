@@ -133,10 +133,11 @@ class ReportController extends Controller
 
     public function queue(Request $request): View
     {
-        $tab = $request->query('tab', 'menunggu');
-        $search = $request->query('q');
-        $buildingId = $request->query('building');
-        $priority = $request->query('priority');
+        $tab = $request->input('tab', 'menunggu');
+        $search = $request->input('q');
+        $buildingId = $request->input('building');
+        $priority = $request->input('priority');
+        $sort = $request->input('sort', 'priority');
 
         $counts = [
             'terbuka' => Report::whereNotIn('status', ['selesai', 'ditolak'])->count(),
@@ -148,23 +149,53 @@ class ReportController extends Controller
 
         $priorityOrder = "CASE priority WHEN 'darurat' THEN 1 WHEN 'tinggi' THEN 2 WHEN 'sedang' THEN 3 ELSE 4 END";
 
-        $reports = Report::with(['reporter', 'building', 'room', 'asset', 'infrastructure', 'assignments'])
-            ->when($tab === 'menunggu', fn ($q) => $q->where('status', 'menunggu'))
-            ->when($tab === 'diproses', fn ($q) => $q->where('status', 'diproses'))
-            ->when($tab === 'pengadaan', fn ($q) => $q->where('status', 'menunggu_pengadaan'))
-            ->when($tab === 'selesai', fn ($q) => $q->where('status', 'selesai'))
-            ->when($tab === 'ditolak', fn ($q) => $q->where('status', 'ditolak'))
-            ->when($search, fn ($q) => $q->where(fn ($sub) => $sub->where('code', 'like', "%{$search}%")->orWhere('title', 'like', "%{$search}%")))
-            ->when($buildingId, fn ($q) => $q->where('building_id', $buildingId))
-            ->when($priority, fn ($q) => $q->where('priority', $priority))
-            ->orderByRaw($priorityOrder)
-            ->orderByDesc('reported_at')
-            ->paginate(8)
-            ->withQueryString();
+        $reportsQuery = Report::with(['reporter', 'building', 'room', 'asset', 'infrastructure', 'assignments']);
 
-        $buildings = Building::orderBy('code')->get();
+        // 1. Filter Tab Status
+        if ($tab === 'menunggu') {
+            $reportsQuery->where('status', 'menunggu');
+        } elseif ($tab === 'diproses') {
+            $reportsQuery->where('status', 'diproses');
+        } elseif ($tab === 'pengadaan') {
+            $reportsQuery->where('status', 'menunggu_pengadaan');
+        } elseif ($tab === 'selesai') {
+            $reportsQuery->where('status', 'selesai');
+        } elseif ($tab === 'ditolak') {
+            $reportsQuery->where('status', 'ditolak');
+        }
 
-        return view('reports.queue', compact('tab', 'search', 'buildingId', 'priority', 'counts', 'reports', 'buildings'));
+        // 2. Search dengan LIKE
+        if ($search) {
+            $reportsQuery->where(function ($query) use ($search): void {
+                $query->where('code', 'LIKE', '%'.$search.'%')
+                    ->orWhere('title', 'LIKE', '%'.$search.'%');
+            });
+        }
+
+        // 3. Filter Gedung & Prioritas
+        if ($buildingId) {
+            $reportsQuery->where('building_id', $buildingId);
+        }
+        if ($priority) {
+            $reportsQuery->where('priority', $priority);
+        }
+
+        // 4. Sort dengan orderBy
+        if ($sort === 'latest') {
+            $reportsQuery->orderBy('reported_at', 'desc');
+        } elseif ($sort === 'oldest') {
+            $reportsQuery->orderBy('reported_at', 'asc');
+        } elseif ($sort === 'code_asc') {
+            $reportsQuery->orderBy('code', 'asc');
+        } else {
+            $reportsQuery->orderByRaw($priorityOrder)->orderBy('reported_at', 'desc');
+        }
+
+        $reports = $reportsQuery->paginate(8)->withQueryString();
+
+        $buildings = Building::orderBy('code', 'asc')->get();
+
+        return view('reports.queue', compact('tab', 'search', 'buildingId', 'priority', 'sort', 'counts', 'reports', 'buildings'));
     }
 
     public function verifyForm(Report $report): View

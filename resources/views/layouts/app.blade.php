@@ -125,16 +125,32 @@
                 <span class="text-[#202d32] font-medium">@yield('breadcrumb', 'Ringkasan')</span>
             </div>
 
-            <div class="flex items-center gap-4 text-right">
-                <div>
-                    <p class="text-[12px] font-semibold text-[#202d32]">{{ $user->workspaceSubtitle() }}</p>
-                    <p class="text-[11px] text-[#65716f]">{{ $user->name }} · Akun terverifikasi</p>
+            <details class="relative">
+                <summary aria-label="Buka menu profil" class="list-none flex items-center gap-3 text-right cursor-pointer rounded-[5px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a4462d]">
+                    <span>
+                        <span class="block text-[12px] font-semibold text-[#202d32]">{{ $user->workspaceSubtitle() }}</span>
+                        <span class="block text-[11px] text-[#65716f]">{{ $user->name }} · Akun terverifikasi</span>
+                    </span>
+                    <svg class="w-4 h-4 text-[#65716f]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </summary>
+                <div class="absolute right-0 top-full z-50 mt-2 w-56 rounded-[6px] border border-[#dfe3de] bg-white p-2 text-left shadow-lg">
+                    <div class="border-b border-[#dfe3de] px-3 py-2">
+                        <p class="truncate text-[12px] font-semibold text-[#202d32]">{{ $user->name }}</p>
+                        <p class="truncate text-[11px] text-[#65716f]">{{ $user->email }}</p>
+                    </div>
+                    <a href="{{ route('profile.show') }}" class="mt-1 block rounded-[4px] px-3 py-2 text-[12px] text-[#202d32] hover:bg-[#f0f2ed]">
+                        Profil saya
+                    </a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="w-full rounded-[4px] px-3 py-2 text-left text-[12px] text-[#a4462d] hover:bg-[#f2e6dd] cursor-pointer">
+                            Keluar
+                        </button>
+                    </form>
                 </div>
-                <form method="POST" action="{{ route('logout') }}" class="lg:hidden">
-                    @csrf
-                    <button type="submit" class="text-[12px] px-3 py-1.5 rounded-[5px] border border-[#dfe3de] bg-white text-[#202d32]">Keluar</button>
-                </form>
-            </div>
+            </details>
         </header>
 
         {{-- Content --}}

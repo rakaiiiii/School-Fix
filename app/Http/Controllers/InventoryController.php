@@ -19,48 +19,95 @@ class InventoryController extends Controller
 {
     public function index(Request $request): View
     {
-        $tab = $request->query('tab', 'sarana');
-        $search = $request->query('q');
-        $buildingId = $request->query('building');
-        $roomId = $request->query('room');
-        $categoryId = $request->query('category');
-        $condition = $request->query('condition');
-        $scope = $request->query('scope');
+        $tab = $request->input('tab', 'sarana');
+        $search = $request->input('q');
+        $buildingId = $request->input('building');
+        $roomId = $request->input('room');
+        $categoryId = $request->input('category');
+        $condition = $request->input('condition');
+        $scope = $request->input('scope');
+        $sort = $request->input('sort', 'code_asc');
 
         $saranaCount = Asset::count();
         $prasaranaCount = Infrastructure::count();
 
-        $buildings = Building::orderBy('code')->get();
-        $rooms = Room::with('building')->orderBy('code')->get();
-        $categories = FacilityCategory::orderBy('name')->get();
-        $catalogSarana = CatalogItem::whereHas('category', fn ($q) => $q->where('facility_type', 'sarana'))->orderBy('name')->get();
-        $catalogPrasarana = CatalogItem::whereHas('category', fn ($q) => $q->where('facility_type', 'prasarana'))->orderBy('name')->get();
+        $buildings = Building::orderBy('code', 'asc')->get();
+        $rooms = Room::with('building')->orderBy('code', 'asc')->get();
+        $categories = FacilityCategory::orderBy('name', 'asc')->get();
+        $catalogSarana = CatalogItem::whereHas('category', fn ($q) => $q->where('facility_type', 'sarana'))->orderBy('name', 'asc')->get();
+        $catalogPrasarana = CatalogItem::whereHas('category', fn ($q) => $q->where('facility_type', 'prasarana'))->orderBy('name', 'asc')->get();
 
-        $assets = Asset::with(['building', 'room', 'catalogItem.category'])
-            ->when($search, fn ($q) => $q->where(fn ($sub) => $sub->where('code', 'like', "%{$search}%")
-                ->orWhere('name', 'like', "%{$search}%")
-                ->orWhere('serial_number', 'like', "%{$search}%")))
-            ->when($buildingId, fn ($q) => $q->where('building_id', $buildingId))
-            ->when($roomId, fn ($q) => $q->where('room_id', $roomId))
-            ->when($categoryId, fn ($q) => $q->whereHas('catalogItem', fn ($c) => $c->where('facility_category_id', $categoryId)))
-            ->when($condition, fn ($q) => $q->where('condition', $condition))
-            ->orderBy('code')
-            ->paginate(8, ['*'], 'assets_page')
-            ->withQueryString();
+        // === Query Sarana ===
+        $assetsQuery = Asset::with(['building', 'room', 'catalogItem.category']);
 
-        $infrastructures = Infrastructure::with(['building', 'room', 'catalogItem.category'])
-            ->when($search, fn ($q) => $q->where(fn ($sub) => $sub->where('code', 'like', "%{$search}%")
-                ->orWhere('name', 'like', "%{$search}%")))
-            ->when($buildingId, fn ($q) => $q->where('building_id', $buildingId))
-            ->when($scope, fn ($q) => $q->where('scope', $scope))
-            ->when($categoryId, fn ($q) => $q->whereHas('catalogItem', fn ($c) => $c->where('facility_category_id', $categoryId)))
-            ->when($condition, fn ($q) => $q->where('condition', $condition))
-            ->orderBy('code')
-            ->paginate(8, ['*'], 'infra_page')
-            ->withQueryString();
+        if ($search) {
+            $assetsQuery->where(function ($query) use ($search): void {
+                $query->where('code', 'LIKE', '%'.$search.'%')
+                    ->orWhere('name', 'LIKE', '%'.$search.'%')
+                    ->orWhere('serial_number', 'LIKE', '%'.$search.'%');
+            });
+        }
+        if ($buildingId) {
+            $assetsQuery->where('building_id', $buildingId);
+        }
+        if ($roomId) {
+            $assetsQuery->where('room_id', $roomId);
+        }
+        if ($categoryId) {
+            $assetsQuery->whereHas('catalogItem', fn ($c) => $c->where('facility_category_id', $categoryId));
+        }
+        if ($condition) {
+            $assetsQuery->where('condition', $condition);
+        }
+
+        if ($sort === 'name_asc') {
+            $assetsQuery->orderBy('name', 'asc');
+        } elseif ($sort === 'name_desc') {
+            $assetsQuery->orderBy('name', 'desc');
+        } elseif ($sort === 'latest') {
+            $assetsQuery->orderBy('created_at', 'desc');
+        } else {
+            $assetsQuery->orderBy('code', 'asc');
+        }
+
+        $assets = $assetsQuery->paginate(8, ['*'], 'assets_page')->withQueryString();
+
+        // === Query Prasarana ===
+        $infrastructuresQuery = Infrastructure::with(['building', 'room', 'catalogItem.category']);
+
+        if ($search) {
+            $infrastructuresQuery->where(function ($query) use ($search): void {
+                $query->where('code', 'LIKE', '%'.$search.'%')
+                    ->orWhere('name', 'LIKE', '%'.$search.'%');
+            });
+        }
+        if ($buildingId) {
+            $infrastructuresQuery->where('building_id', $buildingId);
+        }
+        if ($scope) {
+            $infrastructuresQuery->where('scope', $scope);
+        }
+        if ($categoryId) {
+            $infrastructuresQuery->whereHas('catalogItem', fn ($c) => $c->where('facility_category_id', $categoryId));
+        }
+        if ($condition) {
+            $infrastructuresQuery->where('condition', $condition);
+        }
+
+        if ($sort === 'name_asc') {
+            $infrastructuresQuery->orderBy('name', 'asc');
+        } elseif ($sort === 'name_desc') {
+            $infrastructuresQuery->orderBy('name', 'desc');
+        } elseif ($sort === 'latest') {
+            $infrastructuresQuery->orderBy('created_at', 'desc');
+        } else {
+            $infrastructuresQuery->orderBy('code', 'asc');
+        }
+
+        $infrastructures = $infrastructuresQuery->paginate(8, ['*'], 'infra_page')->withQueryString();
 
         $mutations = AssetMutation::with(['asset', 'fromRoom.building', 'toRoom.building', 'recorder'])
-            ->orderByDesc('moved_at')
+            ->orderBy('moved_at', 'desc')
             ->paginate(10, ['*'], 'mutasi_page')
             ->withQueryString();
 
@@ -72,6 +119,7 @@ class InventoryController extends Controller
             'categoryId',
             'condition',
             'scope',
+            'sort',
             'saranaCount',
             'prasaranaCount',
             'buildings',

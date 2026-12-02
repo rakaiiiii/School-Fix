@@ -59,9 +59,9 @@
     @endforeach
 </div>
 
-<form method="GET" action="{{ route('reports.queue') }}" class="mt-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
+<form method="GET" action="{{ route('reports.queue') }}" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
     <input type="hidden" name="tab" value="{{ $tab }}">
-    <input name="q" type="text" value="{{ $search }}" placeholder="Cari kode laporan atau judul…" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
+    <input name="q" type="text" value="{{ request('q') }}" placeholder="Cari kode laporan atau judul…" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
     <select name="building" onchange="this.form.submit()" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
         <option value="">Gedung: Semua</option>
         @foreach($buildings as $b)
@@ -74,6 +74,12 @@
         <option value="tinggi" @selected($priority === 'tinggi')>Tinggi</option>
         <option value="sedang" @selected($priority === 'sedang')>Sedang</option>
         <option value="rendah" @selected($priority === 'rendah')>Rendah</option>
+    </select>
+    <select name="sort" onchange="this.form.submit()" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
+        <option value="priority" @selected(request('sort', 'priority') === 'priority')>Urut: Prioritas</option>
+        <option value="latest" @selected(request('sort') === 'latest')>Urut: Terbaru</option>
+        <option value="oldest" @selected(request('sort') === 'oldest')>Urut: Terlama</option>
+        <option value="code_asc" @selected(request('sort') === 'code_asc')>Urut: Kode (A-Z)</option>
     </select>
     <button type="submit" class="h-[40px] px-4 rounded-[5px] bg-white border border-[#dfe3de] text-[12px] font-semibold cursor-pointer">Filter</button>
 </form>

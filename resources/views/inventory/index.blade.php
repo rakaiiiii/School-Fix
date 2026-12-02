@@ -87,7 +87,7 @@
     </div>
     <div class="mt-3">{{ $mutations->links() }}</div>
 @elseif($tab === 'prasarana')
-    <form method="GET" action="{{ route('inventory.index') }}" class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <form method="GET" action="{{ route('inventory.index') }}" class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <input type="hidden" name="tab" value="prasarana">
         <select name="building" onchange="this.form.submit()" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
             <option value="">Gedung: Semua</option>
@@ -106,7 +106,13 @@
             <option value="rusak_ringan" @selected($condition === 'rusak_ringan')>Rusak ringan</option>
             <option value="rusak_berat" @selected($condition === 'rusak_berat')>Rusak berat</option>
         </select>
-        <input name="q" type="text" value="{{ $search }}" placeholder="Cari kode atau komponen…" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
+        <select name="sort" onchange="this.form.submit()" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
+            <option value="code_asc" @selected(request('sort', 'code_asc') === 'code_asc')>Urut: Kode (A-Z)</option>
+            <option value="name_asc" @selected(request('sort') === 'name_asc')>Urut: Nama (A-Z)</option>
+            <option value="name_desc" @selected(request('sort') === 'name_desc')>Urut: Nama (Z-A)</option>
+            <option value="latest" @selected(request('sort') === 'latest')>Urut: Terbaru</option>
+        </select>
+        <input name="q" type="text" value="{{ request('q') }}" placeholder="Cari kode atau komponen…" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
         <button type="submit" class="h-[40px] px-4 rounded-[5px] bg-white border border-[#dfe3de] text-[12px] font-semibold cursor-pointer">Filter</button>
     </form>
 
@@ -146,9 +152,9 @@
     <div class="mt-3">{{ $infrastructures->links() }}</div>
     <p class="mt-3 text-[11px] text-[#65716f]">Komponen tidak selalu milik satu ruangan. Gedung wajib diisi; ruangan dapat dikosongkan untuk cakupan gedung.</p>
 @else
-    <form method="GET" action="{{ route('inventory.index') }}" class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <form method="GET" action="{{ route('inventory.index') }}" class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <input type="hidden" name="tab" value="sarana">
-        <input name="q" type="text" value="{{ $search }}" placeholder="Cari kode, nama, atau nomor seri…" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
+        <input name="q" type="text" value="{{ request('q') }}" placeholder="Cari kode, nama, atau nomor seri…" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
         <select name="building" onchange="this.form.submit()" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
             <option value="">Gedung: Semua</option>
             @foreach($buildings as $b)
@@ -166,6 +172,12 @@
             <option value="baik" @selected($condition === 'baik')>Baik</option>
             <option value="rusak_ringan" @selected($condition === 'rusak_ringan')>Rusak ringan</option>
             <option value="rusak_berat" @selected($condition === 'rusak_berat')>Rusak berat</option>
+        </select>
+        <select name="sort" onchange="this.form.submit()" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
+            <option value="code_asc" @selected(request('sort', 'code_asc') === 'code_asc')>Urut: Kode (A-Z)</option>
+            <option value="name_asc" @selected(request('sort') === 'name_asc')>Urut: Nama (A-Z)</option>
+            <option value="name_desc" @selected(request('sort') === 'name_desc')>Urut: Nama (Z-A)</option>
+            <option value="latest" @selected(request('sort') === 'latest')>Urut: Terbaru</option>
         </select>
         <button type="submit" class="h-[40px] px-4 rounded-[5px] bg-white border border-[#dfe3de] text-[12px] font-semibold cursor-pointer">Terapkan</button>
     </form>

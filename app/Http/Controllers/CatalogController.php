@@ -14,17 +14,18 @@ class CatalogController extends Controller
 {
     public function index(Request $request): View
     {
-        $tab = $request->query('tab', 'master');
-        $categoryId = $request->query('category');
-        $search = $request->query('q');
+        $tab = $request->input('tab', 'master');
+        $categoryId = $request->input('category');
+        $search = $request->input('q');
+        $sort = $request->input('sort', 'code_asc');
 
         $saranaCategories = FacilityCategory::where('facility_type', 'sarana')
             ->withCount('catalogItems')
-            ->orderBy('name')
+            ->orderBy('name', 'asc')
             ->get();
         $prasaranaCategories = FacilityCategory::where('facility_type', 'prasarana')
             ->withCount('catalogItems')
-            ->orderBy('name')
+            ->orderBy('name', 'asc')
             ->get();
 
         $itemsQuery = CatalogItem::with('category')
@@ -37,25 +38,39 @@ class CatalogController extends Controller
                 }
             });
 
+        // 1. Filter Kategori
         if ($categoryId) {
             $itemsQuery->where('facility_category_id', $categoryId);
         }
 
+        // 2. Search dengan LIKE
         if ($search) {
             $itemsQuery->where(function ($query) use ($search): void {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('code', 'like', "%{$search}%")
-                    ->orWhere('specification', 'like', "%{$search}%");
+                $query->where('name', 'LIKE', '%'.$search.'%')
+                    ->orWhere('code', 'LIKE', '%'.$search.'%')
+                    ->orWhere('specification', 'LIKE', '%'.$search.'%');
             });
         }
 
-        $items = $itemsQuery->orderBy('code')->paginate(10)->withQueryString();
-        $allCategories = FacilityCategory::orderBy('facility_type')->orderBy('name')->get();
+        // 3. Sort dengan orderBy
+        if ($sort === 'name_asc') {
+            $itemsQuery->orderBy('name', 'asc');
+        } elseif ($sort === 'name_desc') {
+            $itemsQuery->orderBy('name', 'desc');
+        } elseif ($sort === 'latest') {
+            $itemsQuery->orderBy('created_at', 'desc');
+        } else {
+            $itemsQuery->orderBy('code', 'asc');
+        }
+
+        $items = $itemsQuery->paginate(10)->withQueryString();
+        $allCategories = FacilityCategory::orderBy('facility_type', 'asc')->orderBy('name', 'asc')->get();
 
         return view('catalog.index', compact(
             'tab',
             'categoryId',
             'search',
+            'sort',
             'saranaCategories',
             'prasaranaCategories',
             'items',

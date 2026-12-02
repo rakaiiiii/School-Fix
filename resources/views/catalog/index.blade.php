@@ -114,10 +114,16 @@
 
         {{-- Right Items Table --}}
         <div class="lg:col-span-8 space-y-4">
-            <form method="GET" action="{{ route('catalog.index') }}" class="flex gap-3">
+            <form method="GET" action="{{ route('catalog.index') }}" class="flex flex-wrap gap-3">
                 <input type="hidden" name="tab" value="{{ $tab }}">
-                <input name="q" type="text" value="{{ $search }}" placeholder="Cari nama atau kode alat…"
-                       class="flex-1 h-[40px] px-3.5 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
+                <input name="q" type="text" value="{{ request('q') }}" placeholder="Cari nama atau kode alat…"
+                       class="flex-1 min-w-[200px] h-[40px] px-3.5 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
+                <select name="sort" onchange="this.form.submit()" class="h-[40px] px-3 rounded-[5px] bg-white border border-[#dfe3de] text-[12px]">
+                    <option value="code_asc" @selected(request('sort', 'code_asc') === 'code_asc')>Urut: Kode (A-Z)</option>
+                    <option value="name_asc" @selected(request('sort') === 'name_asc')>Urut: Nama (A-Z)</option>
+                    <option value="name_desc" @selected(request('sort') === 'name_desc')>Urut: Nama (Z-A)</option>
+                    <option value="latest" @selected(request('sort') === 'latest')>Urut: Terbaru</option>
+                </select>
                 <button type="submit" class="h-[40px] px-4 rounded-[5px] bg-white border border-[#dfe3de] text-[12px] font-semibold cursor-pointer">
                     Cari
                 </button>
